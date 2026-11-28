@@ -30,10 +30,10 @@
 <section class="page" id="page-rewards"><div class="heading"><div><h1>Reward store</h1><div class="muted">Spend your earned XP on rewards you choose in real life.</div></div></div><div class="panel"><h2>Create your own rewards</h2><div class="formrow"><input id="rTitle" class="field grow" placeholder="e.g. 30 minutes of hobby time"><input id="rCost" class="field" type="number" min="1" max="100000" value="100" style="max-width:120px"><button class="primary" onclick="addReward()">Add reward</button></div><div class="tiny muted">Rewards are personal promises, not purchases. Set realistic costs and get appropriate adult approval for activities that need it.</div></div><div class="panel"><div class="row"><h2>Available rewards</h2><span class="tag" id="wallet">0 XP available</span></div><div id="rewardList"></div></div><div class="panel"><h2>Redeemed rewards</h2><div id="redeemedList"></div></div></section>
 <section class="page" id="page-achievements"><div class="heading"><div><h1>Achievements</h1><div class="muted">Milestones unlocked through progress.</div></div></div><div class="panel"><h2>Achievement collection</h2><div id="achievementList"></div></div></section>
 <section class="page" id="page-planner"><div class="heading"><div><h1>Weekly planner</h1><div class="muted">Plan the week without overloading it.</div></div></div><div class="panel"><div class="row"><h2>This week's plan</h2><button class="small quiet" onclick="clearPlanner()">Clear this week</button></div><div class="week" id="weekGrid"></div></div></section>
-<section class="page" id="page-leaderboard"><div class="heading"><div><h1>Leaderboard</h1><div class="muted">Compare progress with the community.</div></div></div><div class="panel"><div class="notice"><b>Online leaderboard is not connected yet.</b><br>This prototype stores progress on this device only. A real shared leaderboard needs a secure online database, player accounts and server-side score validation. No fake players or invented rankings are shown.</div><div class="empty">Your online leaderboard will appear here once the shared backend is connected.</div></div></section>
+<section class="page" id="page-leaderboard"><div class="heading"><div><h1>Leaderboard</h1><div class="muted">Compare progress with the community.</div></div></div><div class="panel"><div class="row"><h2>Top players</h2><button class="small quiet" onclick="loadLeaderboard()">Refresh</button></div><div class="tiny muted">Live rankings · top 50 players by verified account XP</div><div id="leaderboardRows"><div class="empty">Loading leaderboard…</div></div></div></section>
 <section class="page" id="page-focus"><div class="heading"><div><h1>Focus mode</h1><div class="muted">A focused session for one task at a time.</div></div></div><div class="panel center"><div class="sub">25-MINUTE SESSION</div><div class="timer" id="timer">25:00</div><div class="actions" style="justify-content:center"><button class="primary" id="timerBtn" onclick="toggleTimer()">Start</button><button onclick="resetTimer()">Reset</button></div><p class="tiny muted">XP is awarded only after the timer reaches zero. Leaving or resetting early does not award XP.</p><div id="focusStatus" class="sub"></div></div></section>
 <section class="page" id="page-atlas"><div class="heading"><div><h1>ATLAS guide</h1><div class="muted">Your built-in planning assistant.</div></div></div><div class="panel"><h2>Today's status</h2><p id="atlasStatus" class="muted"></p><div class="notice">ATLAS in this version is an offline planning guide. It is not connected to a live AI model.</div><h2 style="margin-top:18px">Break a goal into steps</h2><textarea id="goalText" class="field" rows="3" placeholder="Write a goal you want to work towards..."></textarea><button class="primary" onclick="makeSteps()">Generate starter steps</button><div id="steps" style="margin-top:12px"></div></div></section>
-<section class="page" id="page-settings"><div class="heading"><div><h1>Settings</h1><div class="muted">Profile, reminders and data controls.</div></div></div><div class="panel"><h2>Player profile</h2><label class="tiny muted">DISPLAY NAME</label><input id="editName" class="field" maxlength="24" placeholder="Player name"><button class="primary" onclick="saveProfile()">Save profile</button></div><div class="panel"><h2>Daily reminder</h2><p class="tiny muted">Optional browser notification reminder. Your browser may ask for permission.</p><div class="formrow"><input id="reminderTime" class="field" type="time" value="18:00"><button onclick="enableReminder()">Enable reminder</button><button class="quiet" onclick="disableReminder()">Disable</button></div><div class="tiny muted" id="reminderState"></div></div><div class="panel"><h2>Data backup</h2><p class="tiny muted">Your browser keeps a local backup. Signed-in players also sync game progress to their account. Export a backup before major changes.</p><div class="actions"><button onclick="exportBackup()">Export backup</button><label class="field" style="max-width:250px;margin:0">Import backup<input id="backupFile" type="file" accept=".json,application/json" style="display:block;width:100%;margin-top:5px" onchange="importBackup(event)"></label><button class="danger" onclick="resetData()">Reset all data</button></div></div><div class="notice">Account privacy: your game progress syncs to your signed-in account. Public leaderboard and owner tools are not enabled yet.</div></section>
+<section class="page" id="page-settings"><div class="heading"><div><h1>Settings</h1><div class="muted">Profile, reminders and data controls.</div></div></div><div class="panel"><h2>Player profile</h2><label class="tiny muted">DISPLAY NAME</label><input id="editName" class="field" maxlength="24" placeholder="Player name"><button class="primary" onclick="saveProfile()">Save profile</button></div><div class="panel"><h2>Daily reminder</h2><p class="tiny muted">Optional browser notification reminder. Your browser may ask for permission.</p><div class="formrow"><input id="reminderTime" class="field" type="time" value="18:00"><button onclick="enableReminder()">Enable reminder</button><button class="quiet" onclick="disableReminder()">Disable</button></div><div class="tiny muted" id="reminderState"></div></div><div class="panel"><h2>Data backup</h2><p class="tiny muted">Your browser keeps a local backup. Signed-in players also sync game progress to their account. Export a backup before major changes.</p><div class="actions"><button onclick="exportBackup()">Export backup</button><label class="field" style="max-width:250px;margin:0">Import backup<input id="backupFile" type="file" accept=".json,application/json" style="display:block;width:100%;margin-top:5px" onchange="importBackup(event)"></label><button class="danger" onclick="resetData()">Reset all data</button></div></div><div class="notice">Account privacy: your game progress syncs to your signed-in account. The public leaderboard shows display names and scores only.</div><div class="panel hidden" id="ownerPanel"><div class="row"><h2>Owner dashboard</h2><button class="small quiet" onclick="loadOwnerDashboard()">Refresh</button></div><p class="tiny muted">Private account overview. Only the verified owner account can view this list.</p><div id="ownerPlayers"><div class="empty">Loading player accounts…</div></div></div></section>
 </main></div><div class="footer">LIFE RPG · Ultimate Edition · Build your real-life character, one mission at a time.</div></div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="setupModal" style="display:none"><div class="modalbox"><div class="brand">LIFE <em>RPG</em></div><h1>Welcome, Player.</h1><p class="muted">Every great journey starts with a name. Set up your player profile.</p><label class="tiny muted">YOUR DISPLAY NAME</label><input id="setupName" class="field" maxlength="24" placeholder="Enter a player name"><button class="primary" style="width:100%" onclick="finishSetup()">Start my journey →</button><p class="tiny muted">Your username account syncs progress across devices. No email or phone number is requested.</p></div></div>
@@ -188,6 +188,8 @@ async function submitAccount(){
     else document.getElementById("setupModal").style.display="none";
     localStorage.setItem(STORE,JSON.stringify(state));
     render();
+    loadLeaderboard();
+    loadOwnerDashboard();
     notify("Signed in as "+activeAccount+". Cloud save is active.");
   }catch(error){notify(error.message||"Could not connect. Please try again.");}
   finally{button.disabled=false;button.textContent=accountMode==="signup"?"Create account":"Sign in";}
@@ -227,6 +229,27 @@ function signOutAccount(){
   if(!confirm("Sign out of this LIFE RPG account on this device? Your saved progress will remain in the account."))return;
   cloudReady=false;activeAccount=null;
   supabaseClient.auth.signOut().finally(()=>showAccount());
+}
+async function loadLeaderboard(){
+  const host=document.getElementById("leaderboardRows");
+  if(!host||!supabaseClient?.rpc)return;
+  host.innerHTML='<div class="empty">Loading rankings…</div>';
+  const {data,error}=await supabaseClient.rpc("get_leaderboard");
+  if(error){console.error("LEADERBOARD ERROR:",error);host.innerHTML='<div class="empty">Leaderboard is temporarily unavailable.</div>';return;}
+  if(!data||!data.length){host.innerHTML='<div class="empty">No players yet. Be the first to earn XP!</div>';return;}
+  host.innerHTML='<div class="tiny muted" style="display:grid;grid-template-columns:42px 1fr auto;gap:8px;padding:9px 4px"><b>RANK</b><b>PLAYER</b><b>SCORE</b></div>'+data.map((p,i)=>'<div class="reward" style="display:grid;grid-template-columns:42px 1fr auto;gap:8px"><b>#'+(i+1)+'</b><span>'+esc(p.avatar||"🧑‍🚀")+' <b>'+esc(p.display_name||p.username)+'</b><span class="tiny muted"> @'+esc(p.username)+'</span><br><span class="tiny muted">Level '+Number(p.level||1)+'</span></span><b>'+Number(p.xp||0)+' XP</b></div>').join("");
+}
+async function loadOwnerDashboard(){
+  const panel=document.getElementById("ownerPanel"),host=document.getElementById("ownerPlayers");
+  if(!panel||!host||!supabaseClient?.rpc)return;
+  const {data:{user},error:userError}=await supabaseClient.auth.getUser();
+  if(userError||!user||user.app_metadata?.role!=="owner"){panel.classList.add("hidden");return;}
+  panel.classList.remove("hidden");
+  host.innerHTML='<div class="empty">Loading accounts…</div>';
+  const {data,error}=await supabaseClient.rpc("get_owner_players");
+  if(error){console.error("OWNER DASHBOARD ERROR:",error);host.innerHTML='<div class="empty">Could not load player accounts. Sign out and back in if owner access was just enabled.</div>';return;}
+  if(!data||!data.length){host.innerHTML='<div class="empty">No player accounts found.</div>';return;}
+  host.innerHTML='<div class="tiny muted" style="display:grid;grid-template-columns:1fr auto auto;gap:8px;padding:9px 4px"><b>PLAYER</b><b>LEVEL</b><b>XP</b></div>'+data.map(p=>'<div class="reward" style="display:grid;grid-template-columns:1fr auto auto;gap:8px"><span><b>'+esc(p.display_name||p.username)+'</b><br><span class="tiny muted">@'+esc(p.username)+'</span></span><b>'+Number(p.level||1)+'</b><b>'+Number(p.xp||0)+'</b></div>').join("");
 }
 function installAccountControls(){
   if(!document.getElementById("accountStatus")){
@@ -298,6 +321,8 @@ async function restoreAccountSession(){
 
     localStorage.setItem(STORE,JSON.stringify(state));
     render();
+    loadLeaderboard();
+    loadOwnerDashboard();
 
     if(!validGameData(profile.game_data)){
       await saveCloudNow();
@@ -310,6 +335,7 @@ async function restoreAccountSession(){
   }
 }
 
+loadLeaderboard();
 restoreAccountSession();
 
 
