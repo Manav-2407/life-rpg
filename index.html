@@ -82,7 +82,7 @@ function finishSetup(){let n=document.getElementById("setupName").value.trim();i
 function addMission(titleArg){let title=(titleArg??document.getElementById("mTitle").value).trim();if(!title){notify("Give your mission a name.");return}let type=document.getElementById("mType").value,skill=document.getElementById("mSkill").value,xp=Number(document.getElementById("mDifficulty").value),deadline=document.getElementById("mDeadline").value||"";if(deadline&&deadline<DAY()){notify("Choose today or a future date for the deadline.");return}state.missions.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),title,type,skill,xp,deadline,created:DAY(),doneDates:[],weekDone:[]});document.getElementById("mTitle").value="";document.getElementById("mDeadline").value="";persist();notify("Mission created. Deadline saved.")}
 function quickAdd(){let el=document.getElementById("quickTitle"),v=el.value.trim();if(!v){notify("Type a mission first.");return}state.missions.unshift({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),title:v,type:"daily",skill:"Intelligence",xp:10,created:DAY(),doneDates:[],weekDone:[]});el.value="";persist();notify("Daily mission added.")}
 function isDone(m){if(m.type==="daily")return(m.doneDates||[]).includes(DAY());if(m.type==="weekly")return(m.weekDone||[]).includes(WEEK());return !!m.completed}
-function completeMission(id,checked){let m=state.missions.find(x=>x.id===id);if(!m)return;if(checked){if(isDone(m)){notify("Already completed for this period.");return}if(m.type==="daily"){m.doneDates=m.doneDates||[];m.doneDates.push(DAY())}else if(m.type==="weekly"){m.weekDone=m.weekDone||[];m.weekDone.push(WEEK())}else m.completed=true;state.xp+=m.xp;state.skillXP[m.skill]=(state.skillXP[m.skill]||0)+m.xp;state.history.push({date:DAY(),title:m.title,xp:m.xp,skill:m.skill});if(state.lastCompletion!==DAY()){let yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);state.streak=state.lastCompletion===yesterday.toLocaleDateString("en-CA")?state.streak+1:1;state.lastCompletion=DAY()}persist();notify("Mission complete! +"+m.xp+" XP")}else{notify("Completed missions cannot be unchecked. Use history/reset only if you made a mistake.");}}
+async function completeMission(id,checked){let m=state.missions.find(x=>x.id===id);if(!m)return;if(checked){if(isDone(m)){notify("Already completed for this period.");return}if(m.type==="daily"){m.doneDates=m.doneDates||[];m.doneDates.push(DAY())}else if(m.type==="weekly"){m.weekDone=m.weekDone||[];m.weekDone.push(WEEK())}else m.completed=true;let period=m.type==="daily"?DAY():m.type==="weekly"?WEEK():"once";let awarded=m.xp;if(cloudReady){try{awarded=await awardServerXP("mission:"+m.id+":"+period,m.xp)}catch(e){awarded=0;notify("Mission saved, but XP sync failed. Please retry after reconnecting.")}}else{state.xp+=m.xp}state.skillXP[m.skill]=(state.skillXP[m.skill]||0)+awarded;state.history.push({date:DAY(),title:m.title,xp:awarded,skill:m.skill});if(state.lastCompletion!==DAY()){let yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);state.streak=state.lastCompletion===yesterday.toLocaleDateString("en-CA")?state.streak+1:1;state.lastCompletion=DAY()}persist();if(awarded>0)notify("Mission complete! +"+awarded+" XP");else if(cloudReady)notify("Mission completed. Daily XP limit reached or already claimed.")}else{notify("Completed missions cannot be unchecked. Use history/reset only if you made a mistake.");}}
 function deleteMission(id){if(!confirm("Delete this mission? Past XP already earned will remain in your history."))return;state.missions=state.missions.filter(x=>x.id!==id);persist();notify("Mission deleted.")}
 function deadlineState(m){if(!m.deadline)return "";if(isDone(m))return "done";if(m.deadline<DAY())return "overdue";if(m.deadline===DAY())return "due today";return "due "+new Date(m.deadline+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"})}
 function deadlineBadge(m){let st=deadlineState(m);if(!st)return "";let cls=st==="overdue"?"overdue":st==="due today"?"due":st==="done"?"doneTag":"due";return `<span class="tag ${cls}">${st==="overdue"?"Overdue · ":st==="due today"?"Due · ":"Deadline · "}${st==="overdue"?"":st==="due today"?"today":st==="done"?"met":st.replace("due ","")}</span>`}
@@ -92,7 +92,7 @@ function renderHome(){let todays=state.missions.filter(m=>m.type==="daily"||m.ty
 function renderSkills(){document.getElementById("skillList").innerHTML=SKILLS.map(s=>{let xp=state.skillXP[s]||0,lv=Math.floor(xp/100)+1,p=xp%100;return `<div class="skill"><div class="row"><b>${s}</b><span class="tag">Level ${lv} · ${xp} skill XP</span></div><div class="bar"><i style="width:${p}%"></i></div><div class="tiny muted">${p}/100 XP to next skill level</div></div>`}).join("")}
 function renderAchievements(){let done=state.history.length,items=[["🌱","First mission","Complete your first mission",done>=1],["⚡","Level 2","Reach player level 2",level()>=2],["🎯","Quest maker","Create 5 missions",state.missions.length>=5],["🧠","Knowledge builder","Earn 100 Intelligence XP",(state.skillXP.Intelligence||0)>=100],["🔥","Three-day streak","Complete missions on 3 consecutive days",state.streak>=3],["🏅","Level 5","Reach player level 5",level()>=5],["🏆","Century club","Earn 1,000 total XP",state.xp>=1000]];document.getElementById("achievementList").innerHTML=items.map(a=>`<span class="badge ${a[3]?"":"locked"}">${a[0]}<span><b>${a[1]}</b><br><small class="muted">${a[2]}</small></span>${a[3]?"✓":"🔒"}</span>`).join("")}
 function addReward(){let title=document.getElementById("rTitle").value.trim(),cost=Number(document.getElementById("rCost").value);if(!title||!Number.isInteger(cost)||cost<1){notify("Enter a reward and a valid XP cost.");return}state.rewards.push({id:String(Date.now()),title,cost});document.getElementById("rTitle").value="";persist();notify("Reward added.")}
-function redeem(id){let r=state.rewards.find(x=>x.id===id);if(!r)return;if(state.xp<r.cost){notify("Not enough XP yet. Keep completing missions.");return}if(!confirm(`Redeem "${r.title}" for ${r.cost} XP?`))return;state.xp-=r.cost;state.redeemed.unshift({...r,date:DAY()});state.rewards=state.rewards.filter(x=>x.id!==id);persist();notify("Reward redeemed. Enjoy it!")}
+async function redeem(id){let r=state.rewards.find(x=>x.id===id);if(!r)return;if(state.xp<r.cost){notify("Not enough XP yet. Keep completing missions.");return}if(!confirm(`Redeem "${r.title}" for ${r.cost} XP?`))return;if(cloudReady){try{const {data,error}=await supabaseClient.rpc("spend_xp",{p_event_id:"redeem:"+r.id+":"+Date.now(),p_amount:r.cost});if(error)throw error;const row=Array.isArray(data)?data[0]:data;if(!row)throw new Error("No XP balance returned");state.xp=Number(row.xp)}catch(e){notify("Reward redemption could not sync. Your XP was not spent.");return}}else{state.xp-=r.cost}state.redeemed.unshift({...r,date:DAY()});state.rewards=state.rewards.filter(x=>x.id!==id);persist();notify("Reward redeemed. Enjoy it!")}
 function removeReward(id){state.rewards=state.rewards.filter(r=>r.id!==id);persist()}
 function renderRewards(){document.getElementById("wallet").textContent=state.xp+" XP available";document.getElementById("rewardList").innerHTML=state.rewards.length?state.rewards.map(r=>`<div class="reward"><div><b>${esc(r.title)}</b><div class="tiny muted">${r.cost} XP</div></div><div class="actions"><button class="primary small" ${state.xp<r.cost?"disabled":""} onclick="redeem('${r.id}')">Redeem</button><button class="quiet small" onclick="removeReward('${r.id}')">Remove</button></div></div>`).join(""):'<div class="empty">No rewards yet. Add a reward you would enjoy.</div>';document.getElementById("redeemedList").innerHTML=state.redeemed.length?state.redeemed.map(r=>`<div class="reward"><span>${esc(r.title)}</span><span class="tag">${r.date}</span></div>`).join(""):'<div class="empty">No rewards redeemed yet.</div>'}
 function renderPlanner(){let w=WEEK();document.getElementById("weekGrid").innerHTML=DAYS.map((d,i)=>{let k=w+"_"+d;return `<div class="day"><b>${d}</b><textarea maxlength="500" placeholder="Plan something..." onchange="state.planner['${k}']=this.value;persist()">${esc(state.planner[k]||"")}</textarea></div>`}).join("")}
@@ -104,7 +104,7 @@ function renderAtlasChat(){const host=document.getElementById("atlasChat");if(!h
 async function sendAtlasMessage(message){const textValue=String(message||"").trim();if(!textValue||atlasBusy)return;if(!supabaseClient){notify("Account connection is not ready.");return}const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();if(sessionError||!session){notify("Please sign in to use ATLAS AI.");return}atlasMessages.push({role:"user",content:textValue.slice(0,1200)});renderAtlasChat();atlasBusy=true;const send=document.getElementById("atlasSend");if(send){send.disabled=true;send.textContent="Thinking…"}try{const response=await fetch(SUPABASE_URL+"/functions/v1/atlas-ai",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({messages:atlasMessages.slice(-12)})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"ATLAS could not connect.");atlasMessages.push({role:"assistant",content:String(result.reply||"I couldn't form a reply. Please try again.")});renderAtlasChat()}catch(error){atlasMessages.push({role:"assistant",content:"Connection issue: "+(error.message||"Please try again in a moment.")});renderAtlasChat()}finally{atlasBusy=false;if(send){send.disabled=false;send.textContent="Send"}}}
 function sendAtlasChat(){const input=document.getElementById("atlasInput");const value=input.value.trim();if(!value)return;input.value="";sendAtlasMessage(value)}
 function makeSteps(){const goal=document.getElementById("goalText").value.trim();if(!goal){notify("Write a goal first.");return}sendAtlasMessage("Help me turn this goal into a realistic step-by-step plan, then suggest the first LIFE RPG mission: "+goal)}
-function toggleTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null;document.getElementById("timerBtn").textContent="Resume";return}if(timerFinished)return;timerInterval=setInterval(()=>{timerSeconds--;showTimer();if(timerSeconds<=0){clearInterval(timerInterval);timerInterval=null;timerFinished=true;state.focusCompletions++;state.xp+=10;state.skillXP.Intelligence=(state.skillXP.Intelligence||0)+10;state.history.push({date:DAY(),title:"25-minute focus session",xp:10,skill:"Intelligence"});persist();document.getElementById("timerBtn").textContent="Completed";document.getElementById("focusStatus").textContent="Session complete · +10 XP";notify("Focus session complete! +10 XP")}},1000);document.getElementById("timerBtn").textContent="Pause"}
+function toggleTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null;document.getElementById("timerBtn").textContent="Resume";return}if(timerFinished)return;timerInterval=setInterval(async()=>{timerSeconds--;showTimer();if(timerSeconds<=0){clearInterval(timerInterval);timerInterval=null;timerFinished=true;state.focusCompletions++;let awarded=10;if(cloudReady){try{awarded=await awardServerXP("focus:"+DAY()+":"+Date.now(),10)}catch(e){awarded=0;notify("Focus completed, but XP could not sync.")}}else{state.xp+=10}state.skillXP.Intelligence=(state.skillXP.Intelligence||0)+awarded;state.history.push({date:DAY(),title:"25-minute focus session",xp:awarded,skill:"Intelligence"});persist();document.getElementById("timerBtn").textContent="Completed";document.getElementById("focusStatus").textContent="Session complete · +"+awarded+" XP";if(awarded)notify("Focus session complete! +"+awarded+" XP")}},1000);document.getElementById("timerBtn").textContent="Pause"}
 function showTimer(){document.getElementById("timer").textContent=String(Math.floor(timerSeconds/60)).padStart(2,"0")+":"+String(timerSeconds%60).padStart(2,"0")}
 function resetTimer(){clearInterval(timerInterval);timerInterval=null;timerSeconds=1500;timerFinished=false;showTimer();document.getElementById("timerBtn").textContent="Start";document.getElementById("focusStatus").textContent=""}
 function enableReminder(){if(!("Notification"in window)){notify("This browser does not support notifications.");return}Notification.requestPermission().then(p=>{if(p!=="granted"){notify("Notification permission was not granted.");return}state.reminder=document.getElementById("reminderTime").value||"18:00";persist();notify("Reminder time saved. Keep this page open for reminders.")})}
@@ -184,7 +184,7 @@ async function submitAccount(){
       const cloudData=result.profile.game_data;
       if(hasCloudData(cloudData)){
         backupLocalBeforeCloud();
-        if(validGameData(cloudData))state={...fresh(),...cloudData};
+        if(validGameData(cloudData))state={...fresh(),...cloudData,xp:Number(result.profile.xp||0)};
         else throw new Error("The saved cloud game data is invalid. Your local backup has been preserved.");
       }else if(localHasProgress()){
         backupLocalBeforeCloud();
@@ -219,17 +219,21 @@ async function persistLocalOnly(){
 async function saveCloudNow(){
   if(!cloudReady && !activeAccount)return;
   try{
-    const {data:{user}}=await supabaseClient.auth.getUser();
-    if(!user)return;
-    const {error}=await supabaseClient.from("player_profiles").update({
-      display_name:state.name||activeAccount,
-      xp:state.xp,
-      level:level(),
-      game_data:state
-    }).eq("id",user.id);
+    const {data,error}=await supabaseClient.rpc("save_game_data",{p_data:state,p_display_name:state.name||activeAccount});
     if(error)throw error;
+    const row=Array.isArray(data)?data[0]:data;
+    if(row){state.xp=Number(row.xp);if(!Number.isFinite(state.xp))throw new Error("Invalid XP balance returned");}
+    try{localStorage.setItem(STORE,JSON.stringify(state));}catch(e){}
     return true;
-  }catch(error){notify("Local save kept. Cloud sync failed; check your connection.");return false;}
+  }catch(error){console.error("CLOUD SAVE ERROR:",error);notify("Local save kept. Cloud sync failed; check your connection.");return false;}
+}
+async function awardServerXP(eventId,amount){
+  const {data,error}=await supabaseClient.rpc("award_xp",{p_event_id:eventId,p_amount:amount});
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;
+  if(!row)throw new Error("No XP balance returned");
+  state.xp=Number(row.xp);
+  return Number(row.awarded_xp)||0;
 }
 function scheduleCloudSave(){
   if(!cloudReady)return;
@@ -323,9 +327,10 @@ async function restoreAccountSession(){
     activeAccount = profile.username;
 
     if(validGameData(profile.game_data)){
-      state = {...fresh(),...profile.game_data};
+      state = {...fresh(),...profile.game_data,xp:Number(profile.xp||0)};
     } else {
       state.name = profile.display_name || profile.username;
+      state.xp = Number(profile.xp || 0);
     }
 
     cloudReady = true;
