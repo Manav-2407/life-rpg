@@ -244,11 +244,74 @@ if(window.supabase && window.supabase.createClient && SUPABASE_ANON_KEY!=="PASTE
   // Client is initialized after the user adds the public key; account screen remains available.
   supabaseClient={auth:{setSession:async()=>({error:null}),getUser:async()=>({data:{user:null}}),signOut:async()=>({})},from:()=>({update:()=>({eq:async()=>({error:new Error("Supabase client not initialized")})})})};
 }
+
 installAccountControls();
-const statusText=document.getElementById("accountStatusText");
-if(statusText)statusText.textContent="Username account · cloud sync not connected";
-// The app now opens at the account screen; existing browser data remains untouched.
-showAccount();
+
+async function restoreAccountSession(){
+  try {
+    const {data:{session},error:sessionError} =
+      await supabaseClient.auth.getSession();
+
+    if(sessionError) throw sessionError;
+
+    if(!session){
+      showAccount();
+      return;
+    }
+
+    const {data:{user},error:userError} =
+      await supabaseClient.auth.getUser();
+
+    if(userError || !user){
+      showAccount();
+      return;
+    }
+
+    const {data:profile,error:profileError} =
+      await supabaseClient
+        .from("player_profiles")
+        .select("username,display_name,avatar,xp,level,goal,game_data")
+        .eq("id",user.id)
+        .single();
+
+    if(profileError || !profile){
+      showAccount();
+      return;
+    }
+
+    activeAccount = profile.username;
+
+    if(validGameData(profile.game_data)){
+      state = {...fresh(),...profile.game_data};
+    } else {
+      state.name = profile.display_name || profile.username;
+    }
+
+    cloudReady = true;
+
+    document.getElementById("accountModal").style.display="none";
+    document.getElementById("setupModal").style.display="none";
+
+    const status = document.getElementById("accountStatusText");
+    if(status) status.textContent =
+      "Signed in as @"+activeAccount+" · cloud sync enabled";
+
+    localStorage.setItem(STORE,JSON.stringify(state));
+    render();
+
+    if(!validGameData(profile.game_data)){
+      await saveCloudNow();
+    }
+
+  } catch(error) {
+    console.error("SESSION RESTORE ERROR:",error);
+    showAccount();
+    notify("Could not restore your session. Please sign in again.");
+  }
+}
+
+restoreAccountSession();
+
 
 </script>
 </body></html>
